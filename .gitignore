@@ -1,0 +1,19 @@
+# 编译产物（只提交源码，不提交 ELF）
+led
+gpio
+input
+input_read
+star_tracker
+app
+*.o
+*.elf
+*.bin
+
+# 运行时数据与日志
+*.log
+data.txt
+
+# 编辑器 / IDE
+.vscode/
+.idea/
+*.swp
