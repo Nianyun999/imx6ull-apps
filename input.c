@@ -4,11 +4,14 @@
 #include<sys/stat.h>
 #include<fcntl.h>
 #include<unistd.h>
+#include<string.h>
 #include<linux/input.h>
 
 int main(int argc, char *argv[]){
-    struct input_event in_ev = {0};
+    struct input_event in_ev;
     int fd = -1;
+
+    memset(&in_ev, 0, sizeof(in_ev));
 
     if (2 != argc) {
         fprintf(stderr, "usage:%s<input-dev>\n", argv[0]);

@@ -10,11 +10,11 @@
 static char gpio_path[100];
 
 static int gpio_config(const char *attr, const char*val) {
-    char file_path[100];
+    char file_path[128];
     int len;
     int fd;
 
-    sprintf(file_path, "%s%s", gpio_path, attr);
+    snprintf(file_path, sizeof(file_path), "%s%s", gpio_path, attr);
     if (0 > (fd = open(file_path, O_WRONLY))) {
         perror("open error");
         return fd;
@@ -32,7 +32,7 @@ static int gpio_config(const char *attr, const char*val) {
 
 int main(int argc, char *argv[]){
     struct pollfd pfd;
-    char file_path[100];
+    char file_path[128];
     int ret;
     char val;
 
@@ -41,7 +41,7 @@ int main(int argc, char *argv[]){
         exit(-1);
     }
 
-    sprintf(gpio_path, "/sys/class/gpio/gpio%s/", argv[1]);
+    snprintf(gpio_path, sizeof(gpio_path), "/sys/class/gpio/gpio%s/", argv[1]);
     if (access(gpio_path, F_OK)) {
         int len;
         int fd;
@@ -68,7 +68,7 @@ int main(int argc, char *argv[]){
     if (gpio_config("edge", "both"))
         exit(-1);
     
-    sprintf(file_path, "%s%s", gpio_path, "value");
+    snprintf(file_path, sizeof(file_path), "%s%s", gpio_path, "value");
 
     if (0 > (pfd.fd = open(file_path, O_RDONLY))) {
         perror("open error");
@@ -77,7 +77,10 @@ int main(int argc, char *argv[]){
 
     pfd.events = POLLPRI;
 
-    read (pfd.fd, &val, 1);
+    if (1 != read(pfd.fd, &val, 1)) {
+        perror("read error");
+        exit(-1);
+    }
     for (;;) {
         ret = poll(&pfd, 1, -1);
         if (0 > ret) {

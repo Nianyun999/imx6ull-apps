@@ -33,11 +33,11 @@ int main (int argc, char *argv[]) {
     }
 
     if (!strcmp(argv[1], "on")) {
-        write(fd1, "none", 4);
-        write(fd2, "1", 1);
+        if (4 != write(fd1, "none", 4)) perror("write trigger error");
+        if (1 != write(fd2, "1", 1)) perror("write brightness error");
     }else if (!strcmp(argv[1], "off")) {
-        write(fd1, "none", 4);
-        write(fd2, "0", 1);
+        if (4 != write(fd1, "none", 4)) perror("write trigger error");
+        if (1 != write(fd2, "0", 1)) perror("write brightness error");
     }else if (!strcmp(argv[1], "trigger")) {
         if (3 != argc) {
             USAGE();
