@@ -42,6 +42,7 @@ file star_tracker               # 应显示 ARM, EABI5, statically linked
 | `input.c` / `input_read.c` | 打开 `/dev/input/eventX`，读 `struct input_event`，打印 `type/code/value` | 阻塞读 vs 非阻塞读、事件结构的解析与对齐 |
 | `star_tracker.c` | PGM P5 图像解析、背景估计、8 连通域标记、高斯拟合定位星点 | ~540 行 C99，分阶段计时、静态链接、无外部依赖 |
 | `serial_port.c` | termios 串口收发（115200/8N1 可配），write 模式周期发送、read 模式 `SIGRTMIN` 异步 IO 接收 | 详见下方「串口实验」 |
+| `server.c` / `client.c` | TCP socket 回显服务器/客户端（端口 8888），server 收数据原样 `send` 回 client，client 统一打印 | 详见下方「TCP socket 实验」 |
 
 ## 串口实验（UART3 回环）
 
@@ -68,6 +69,41 @@ file star_tracker               # 应显示 ARM, EABI5, statically linked
 `&= ~INPCK` 把 CS8（0x30）削成了 CS7（0x20）。一个 flag 写错所属结构体 +
 一个位值巧合重叠，配置被静默改变——用 `tcgetattr` 回读对比才定位到。
 
+## TCP socket 实验（本机回环回显）
+
+`client.c` 硬编码连接 `192.168.1.150:8888`，把板子 eth0 配成同一 IP，即可「板子自己连自己」，
+无需另一台主机（`INADDR_ANY` 监听 + 连本机地址，走本地路由）。
+
+```sh
+# 板端
+ifconfig eth0 192.168.1.150 netmask 255.255.255.0 up
+./server 8888 &
+./client
+# 输入 hello → 回显 from server:hello；输入 exit 结束
+```
+
+**server 做 echo，client 统一显示**：两进程共用同一个串口终端，若都在循环里 `printf`
+会输出交错（`Please enter a string:from client:...`）。改为 server 把收到的数据 `send` 回
+client、由 client 独占终端打印，一问一答单线程即可，顺序确定、彻底消除交错。
+
+### 排查过的三类 connect 报错（对应三道关卡）
+
+| 报错 | errno | 卡在哪一关 |
+|---|---|---|
+| `Network is unreachable` | ENETUNREACH | 路由表无到目标网段的路径（eth0 没 IP，`Link is Up` 只代表 PHY 通） |
+| `No route to host` | EHOSTUNREACH | 有路由但 ARP 找不到目标主机（`.150` 尚未配到本机） |
+| `Connection refused` | ECONNREFUSED | 目标主机在线但 8888 端口无进程监听（server 已退出） |
+
+`ifconfig` 配的 IP 是临时的，板子重启或网卡 down/up 会丢失，故每次上机前需重配。
+
+### 其它修正
+
+- `recv` 返回值三分支：`0` 是对端正常关闭（EOF，不是错误），`<0` 才是真错误。
+  原写法 `if (0 >= ret) perror(...)` 把 EOF 当错误，而 errno 未置位（仍为 0），
+  于是打出 `recv error: Success`；正常退出 `EXIT_SUCCESS` 而非 `EXIT_FAILURE`。
+- `recv` 读 `sizeof(buf) - 1` 留一字节给 `'\0'`，避免收满时 `printf %s` 越界读。
+- `printf("from client:...")` 中 IP 用 `%s`、端口用 `%u + ntohs()`（网络字节序转主机序）。
+
 ## 踩坑记录
 
 - 板端 `not found`：动态链接解释器缺失，改为 `-static`。
@@ -77,5 +113,5 @@ file star_tracker               # 应显示 ARM, EABI5, statically linked
 ## 对应能力点
 
 C 语言 / Linux 系统编程（open-read-write、poll）、ARM Linux 板级 sysfs、
-input 子系统、termios 串口编程与异步 IO（SIGRTMIN）、
+input 子系统、termios 串口编程与异步 IO（SIGRTMIN）、TCP socket 网络编程、
 交叉编译与远程调试、Makefile 工程化。

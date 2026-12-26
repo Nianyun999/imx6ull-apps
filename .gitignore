@@ -4,6 +4,8 @@ gpio
 input
 input_read
 star_tracker
+server
+client
 app
 *.o
 *.elf

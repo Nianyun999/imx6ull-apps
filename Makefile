@@ -3,7 +3,7 @@ CC = $(CROSS)gcc
 CFLAGS ?= -O2 -std=c99 -Wall -Wextra
 LDLIBS = -lm
 
-TARGETS = led gpio input input_read star_tracker serial_port
+TARGETS = led gpio input input_read star_tracker serial_port server client
 
 .PHONY: all arm clean
 
